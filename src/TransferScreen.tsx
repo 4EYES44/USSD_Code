@@ -103,7 +103,7 @@ export default function TransferScreen() {
 
         <Text style={styles.label}>الرمز</Text>
         <Text selectable style={styles.preview}>
-          {preview}
+          {`\u2066${preview}\u2069`}
         </Text>
 
         <Pressable accessibilityRole="button" onPress={sendTransfer} style={styles.send}>
@@ -163,21 +163,15 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: '700',
     color: '#1C1915',
-    textAlign: 'right',
-    writingDirection: 'rtl',
   },
   wallet: {
     fontSize: 18,
     color: '#5E584F',
-    textAlign: 'right',
-    writingDirection: 'rtl',
     marginBottom: 20,
   },
   label: {
     fontSize: 15,
     color: '#5E584F',
-    textAlign: 'right',
-    writingDirection: 'rtl',
     marginTop: 12,
     marginBottom: 8,
   },
@@ -231,8 +225,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 16,
     fontSize: 18,
-    textAlign: 'left',
-    writingDirection: 'ltr',
+    textAlign: 'center',
   },
   send: {
     marginTop: 24,
