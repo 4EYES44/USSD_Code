@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Alert,
+  KeyboardAvoidingView,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -54,62 +55,63 @@ export default function TransferScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={styles.title}>تحويل سريع</Text>
-        <Text style={styles.wallet}>{jawwalPay.name}</Text>
+      {/* SDK 58 draws edge-to-edge, so Android no longer resizes the window for the
+          keyboard; 'padding' lifts the footer above it on both platforms. */}
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text style={styles.title}>تحويل سريع</Text>
+          <Text style={styles.wallet}>{jawwalPay.name}</Text>
 
-        <Text style={styles.label}>نوع التحويل</Text>
-        <View style={styles.choices}>
-          {choices.map((choice) => {
-            const selected = choice.type === recipientType;
-            return (
-              <Pressable
-                key={choice.type}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => setRecipientType(choice.type)}
-                style={[styles.choice, selected && styles.choiceSelected]}
-              >
-                <Text style={[styles.choiceLabel, selected && styles.choiceLabelSelected]}>
-                  {choice.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+          <Text style={styles.label}>نوع التحويل</Text>
+          <View style={styles.choices}>
+            {choices.map((choice) => {
+              const selected = choice.type === recipientType;
+              return (
+                <Pressable
+                  key={choice.type}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => setRecipientType(choice.type)}
+                  style={[styles.choice, selected && styles.choiceSelected]}
+                >
+                  <Text style={[styles.choiceLabel, selected && styles.choiceLabelSelected]}>
+                    {choice.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <NumericField
+            label="رقم المستلم"
+            value={recipient}
+            onChangeText={setRecipient}
+            placeholder="0599123456"
+          />
+          <NumericField label="المبلغ" value={amount} onChangeText={setAmount} placeholder="50" />
+          <NumericField
+            label="الرقم السري"
+            value={pin}
+            onChangeText={setPin}
+            placeholder="••••"
+            secureTextEntry
+          />
+        </ScrollView>
+
+        {/* Footer stays above the keyboard so the code and send button are always visible. */}
+        <View style={styles.footer}>
+          <Text selectable accessibilityLabel="الرمز" style={styles.preview}>
+            {`\u2066${preview}\u2069`}
+          </Text>
+          <Pressable accessibilityRole="button" onPress={sendTransfer} style={styles.send}>
+            <Text style={styles.sendLabel}>إرسال</Text>
+          </Pressable>
         </View>
-
-        <NumericField
-          label="رقم المستلم"
-          value={recipient}
-          onChangeText={setRecipient}
-          placeholder="0599123456"
-        />
-        <NumericField
-          label="المبلغ"
-          value={amount}
-          onChangeText={setAmount}
-          placeholder="50"
-        />
-        <NumericField
-          label="الرقم السري"
-          value={pin}
-          onChangeText={setPin}
-          placeholder="••••"
-          secureTextEntry
-        />
-
-        <Text style={styles.label}>الرمز</Text>
-        <Text selectable style={styles.preview}>
-          {`\u2066${preview}\u2069`}
-        </Text>
-
-        <Pressable accessibilityRole="button" onPress={sendTransfer} style={styles.send}>
-          <Text style={styles.sendLabel}>إرسال</Text>
-        </Pressable>
-      </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -152,6 +154,18 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F4F1EA',
     direction: 'rtl',
+  },
+  flex: {
+    flex: 1,
+  },
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 12,
+    gap: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#E4DDD2',
+    backgroundColor: '#F4F1EA',
   },
   content: {
     paddingHorizontal: 20,
@@ -228,7 +242,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   send: {
-    marginTop: 24,
     minHeight: 56,
     borderRadius: 14,
     backgroundColor: '#146C43',
