@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "ussd-app",
+    "name": "تحويل سريع",
     "slug": "ussd-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -20,6 +20,14 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-localization",
+        {
+          "forcesRTL": true
+        }
+      ]
+    ]
   }
 }
