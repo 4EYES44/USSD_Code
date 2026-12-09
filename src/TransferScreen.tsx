@@ -85,7 +85,7 @@ export default function TransferScreen() {
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                   onPress={() => selectWallet(item.id)}
-                  style={[styles.choice, selected && styles.choiceSelected]}
+                  style={[styles.choice, selected && selectedStyle(item.color)]}
                 >
                   <Text style={[styles.choiceLabel, selected && styles.choiceLabelSelected]}>
                     {item.name}
@@ -107,7 +107,7 @@ export default function TransferScreen() {
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
                       onPress={() => setRecipientType(choice.type)}
-                      style={[styles.choice, selected && styles.choiceSelected]}
+                      style={[styles.choice, selected && selectedStyle(wallet.color)]}
                     >
                       <Text style={[styles.choiceLabel, selected && styles.choiceLabelSelected]}>
                         {choice.label}
@@ -142,13 +142,21 @@ export default function TransferScreen() {
           <Text selectable accessibilityLabel="الرمز" style={styles.preview}>
             {`\u2066${preview}\u2069`}
           </Text>
-          <Pressable accessibilityRole="button" onPress={sendTransfer} style={styles.send}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={sendTransfer}
+            style={[styles.send, { backgroundColor: wallet.color }]}
+          >
             <Text style={styles.sendLabel}>إرسال</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
+}
+
+function selectedStyle(color: string) {
+  return { backgroundColor: color, borderColor: color };
 }
 
 function NumericField({
@@ -233,10 +241,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  choiceSelected: {
-    backgroundColor: '#146C43',
-    borderColor: '#146C43',
-  },
   choiceLabel: {
     fontSize: 18,
     color: '#1C1915',
@@ -274,7 +278,6 @@ const styles = StyleSheet.create({
   send: {
     minHeight: 56,
     borderRadius: 14,
-    backgroundColor: '#146C43',
     alignItems: 'center',
     justifyContent: 'center',
   },
