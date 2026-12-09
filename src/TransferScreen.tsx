@@ -320,7 +320,6 @@ const styles = StyleSheet.create({
     marginTop: 6,
     fontSize: 14,
     color: '#9B2C2C',
-    textAlign: 'right',
     writingDirection: 'rtl',
   },
   preview: {
