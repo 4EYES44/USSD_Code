@@ -23,6 +23,16 @@ export const jawwalPay: Wallet = {
   pattern: '*110*{type}*{recipient}*{amount}*{PIN}#',
 };
 
+export const palPay: Wallet = {
+  id: 'palpay',
+  name: 'بال باي',
+  needsPin: false,
+  hasRecipientType: true,
+  pattern: '*370*{type}*1*{recipient}*{amount}#',
+};
+
+export const wallets: readonly Wallet[] = [jawwalPay, palPay];
+
 const recipientTypeCode: Record<RecipientType, string> = {
   friend: '1',
   merchant: '2',
