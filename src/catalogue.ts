@@ -12,6 +12,8 @@ export type Wallet = {
   name: string;
   needsPin: boolean;
   hasRecipientType: boolean;
+  /** Brand colour used for the selected state and the send button. */
+  color: string;
   pattern: string;
 };
 
@@ -20,8 +22,20 @@ export const jawwalPay: Wallet = {
   name: 'جوال باي',
   needsPin: true,
   hasRecipientType: true,
+  color: '#146C43',
   pattern: '*110*{type}*{recipient}*{amount}*{PIN}#',
 };
+
+export const palPay: Wallet = {
+  id: 'palpay',
+  name: 'بال باي',
+  needsPin: false,
+  hasRecipientType: true,
+  color: '#6A2C91',
+  pattern: '*370*{type}*1*{recipient}*{amount}#',
+};
+
+export const wallets: readonly Wallet[] = [jawwalPay, palPay];
 
 const recipientTypeCode: Record<RecipientType, string> = {
   friend: '1',

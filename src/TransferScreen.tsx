@@ -12,7 +12,7 @@ import {
 import * as Linking from 'expo-linking';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { buildUssdCode, jawwalPay, type RecipientType } from './catalogue';
+import { buildUssdCode, wallets, type RecipientType } from './catalogue';
 
 const choices: readonly { type: RecipientType; label: string }[] = [
   { type: 'friend', label: 'صديق' },
@@ -20,25 +20,35 @@ const choices: readonly { type: RecipientType; label: string }[] = [
 ];
 
 export default function TransferScreen() {
+  const [walletId, setWalletId] = useState(wallets[0].id);
   const [recipientType, setRecipientType] = useState<RecipientType>('friend');
   const [recipient, setRecipient] = useState('');
   const [amount, setAmount] = useState('');
   const [pin, setPin] = useState('');
 
-  const preview = buildUssdCode(jawwalPay, {
-    recipient,
-    amount,
-    pin: '****',
-    recipientType,
-  });
+  const wallet = wallets.find((item) => item.id === walletId) ?? wallets[0];
 
-  async function sendTransfer(): Promise<void> {
-    const code = buildUssdCode(jawwalPay, {
+  function selectWallet(nextId: string): void {
+    if (nextId === wallet.id) {
+      return;
+    }
+    setWalletId(nextId);
+    setPin('');
+  }
+
+  function transferWith(pinValue: string | undefined) {
+    return {
       recipient,
       amount,
-      pin,
-      recipientType,
-    });
+      pin: wallet.needsPin ? pinValue : undefined,
+      recipientType: wallet.hasRecipientType ? recipientType : undefined,
+    };
+  }
+
+  const preview = buildUssdCode(wallet, transferWith(wallet.needsPin ? '****' : undefined));
+
+  async function sendTransfer(): Promise<void> {
+    const code = buildUssdCode(wallet, transferWith(pin));
     // Android drops everything after a raw # in a tel: URL.
     const url = `tel:${code.replaceAll('#', '%23')}`;
 
@@ -64,27 +74,50 @@ export default function TransferScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <Text style={styles.title}>تحويل سريع</Text>
-          <Text style={styles.wallet}>{jawwalPay.name}</Text>
 
-          <Text style={styles.label}>نوع التحويل</Text>
+          <Text style={styles.label}>المحفظة</Text>
           <View style={styles.choices}>
-            {choices.map((choice) => {
-              const selected = choice.type === recipientType;
+            {wallets.map((item) => {
+              const selected = item.id === wallet.id;
               return (
                 <Pressable
-                  key={choice.type}
+                  key={item.id}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  onPress={() => setRecipientType(choice.type)}
-                  style={[styles.choice, selected && styles.choiceSelected]}
+                  onPress={() => selectWallet(item.id)}
+                  style={[styles.choice, selected && selectedStyle(item.color)]}
                 >
                   <Text style={[styles.choiceLabel, selected && styles.choiceLabelSelected]}>
-                    {choice.label}
+                    {item.name}
                   </Text>
                 </Pressable>
               );
             })}
           </View>
+
+          {wallet.hasRecipientType ? (
+            <>
+              <Text style={styles.label}>نوع التحويل</Text>
+              <View style={styles.choices}>
+                {choices.map((choice) => {
+                  const selected = choice.type === recipientType;
+                  return (
+                    <Pressable
+                      key={choice.type}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => setRecipientType(choice.type)}
+                      style={[styles.choice, selected && selectedStyle(wallet.color)]}
+                    >
+                      <Text style={[styles.choiceLabel, selected && styles.choiceLabelSelected]}>
+                        {choice.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </>
+          ) : null}
 
           <NumericField
             label="رقم المستلم"
@@ -93,13 +126,15 @@ export default function TransferScreen() {
             placeholder="0599123456"
           />
           <NumericField label="المبلغ" value={amount} onChangeText={setAmount} placeholder="50" />
-          <NumericField
-            label="الرقم السري"
-            value={pin}
-            onChangeText={setPin}
-            placeholder="••••"
-            secureTextEntry
-          />
+          {wallet.needsPin ? (
+            <NumericField
+              label="الرقم السري"
+              value={pin}
+              onChangeText={setPin}
+              placeholder="••••"
+              secureTextEntry
+            />
+          ) : null}
         </ScrollView>
 
         {/* Footer stays above the keyboard so the code and send button are always visible. */}
@@ -107,13 +142,21 @@ export default function TransferScreen() {
           <Text selectable accessibilityLabel="الرمز" style={styles.preview}>
             {`\u2066${preview}\u2069`}
           </Text>
-          <Pressable accessibilityRole="button" onPress={sendTransfer} style={styles.send}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={sendTransfer}
+            style={[styles.send, { backgroundColor: wallet.color }]}
+          >
             <Text style={styles.sendLabel}>إرسال</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
+}
+
+function selectedStyle(color: string) {
+  return { backgroundColor: color, borderColor: color };
 }
 
 function NumericField({
@@ -178,11 +221,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#1C1915',
   },
-  wallet: {
-    fontSize: 18,
-    color: '#5E584F',
-    marginBottom: 20,
-  },
   label: {
     fontSize: 15,
     color: '#5E584F',
@@ -202,10 +240,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  choiceSelected: {
-    backgroundColor: '#146C43',
-    borderColor: '#146C43',
   },
   choiceLabel: {
     fontSize: 18,
@@ -244,7 +278,6 @@ const styles = StyleSheet.create({
   send: {
     minHeight: 56,
     borderRadius: 14,
-    backgroundColor: '#146C43',
     alignItems: 'center',
     justifyContent: 'center',
   },
