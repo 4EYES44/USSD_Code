@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type Ref } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -8,11 +8,13 @@ import {
   Text,
   TextInput,
   View,
+  type TextInputInstance,
 } from 'react-native';
 import * as Linking from 'expo-linking';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { buildUssdCode, wallets, type RecipientType } from './catalogue';
+import { digitsOnly, recipientJustCompleted, validateTransfer } from './validation';
 
 const choices: readonly { type: RecipientType; label: string }[] = [
   { type: 'friend', label: 'صديق' },
@@ -25,15 +27,26 @@ export default function TransferScreen() {
   const [recipient, setRecipient] = useState('');
   const [amount, setAmount] = useState('');
   const [pin, setPin] = useState('');
+  const [touched, setTouched] = useState({ recipient: false, amount: false, pin: false });
+  const amountRef = useRef<TextInputInstance>(null);
 
   const wallet = wallets.find((item) => item.id === walletId) ?? wallets[0];
+
+  function markTouched(field: keyof typeof touched): void {
+    setTouched((current) => (current[field] ? current : { ...current, [field]: true }));
+  }
+
+  function clearPin(): void {
+    setPin('');
+    setTouched((current) => ({ ...current, pin: false }));
+  }
 
   function selectWallet(nextId: string): void {
     if (nextId === wallet.id) {
       return;
     }
     setWalletId(nextId);
-    setPin('');
+    clearPin();
   }
 
   function transferWith(pinValue: string | undefined) {
@@ -46,8 +59,13 @@ export default function TransferScreen() {
   }
 
   const preview = buildUssdCode(wallet, transferWith(wallet.needsPin ? '****' : undefined));
+  const validation = validateTransfer(wallet, { recipient, amount, pin });
 
   async function sendTransfer(): Promise<void> {
+    if (!validation.valid) {
+      return;
+    }
+
     const code = buildUssdCode(wallet, transferWith(pin));
     // Android drops everything after a raw # in a tel: URL.
     const url = `tel:${code.replaceAll('#', '%23')}`;
@@ -60,7 +78,7 @@ export default function TransferScreen() {
       return;
     }
 
-    setPin('');
+    clearPin();
   }
 
   return (
@@ -122,17 +140,42 @@ export default function TransferScreen() {
           <NumericField
             label="رقم المستلم"
             value={recipient}
-            onChangeText={setRecipient}
+            maxLength={10}
+            onChangeText={(text) => {
+              setRecipient(text);
+              markTouched('recipient');
+              if (recipientJustCompleted(recipient, text)) {
+                amountRef.current?.focus();
+              }
+            }}
+            onBlur={() => markTouched('recipient')}
             placeholder="0599123456"
+            error={touched.recipient ? validation.recipient : undefined}
           />
-          <NumericField label="المبلغ" value={amount} onChangeText={setAmount} placeholder="50" />
+          <NumericField
+            label="المبلغ"
+            value={amount}
+            inputRef={amountRef}
+            onChangeText={(text) => {
+              setAmount(text);
+              markTouched('amount');
+            }}
+            onBlur={() => markTouched('amount')}
+            placeholder="50"
+            error={touched.amount ? validation.amount : undefined}
+          />
           {wallet.needsPin ? (
             <NumericField
               label="الرقم السري"
               value={pin}
-              onChangeText={setPin}
+              onChangeText={(text) => {
+                setPin(text);
+                markTouched('pin');
+              }}
+              onBlur={() => markTouched('pin')}
               placeholder="••••"
               secureTextEntry
+              error={touched.pin ? validation.pin : undefined}
             />
           ) : null}
         </ScrollView>
@@ -144,8 +187,14 @@ export default function TransferScreen() {
           </Text>
           <Pressable
             accessibilityRole="button"
+            accessibilityState={{ disabled: !validation.valid }}
+            disabled={!validation.valid}
             onPress={sendTransfer}
-            style={[styles.send, { backgroundColor: wallet.color }]}
+            style={[
+              styles.send,
+              { backgroundColor: wallet.color },
+              !validation.valid && styles.sendDisabled,
+            ]}
           >
             <Text style={styles.sendLabel}>إرسال</Text>
           </Pressable>
@@ -163,31 +212,43 @@ function NumericField({
   label,
   value,
   onChangeText,
+  onBlur,
   placeholder,
   secureTextEntry = false,
+  error,
+  inputRef,
+  maxLength,
 }: {
   label: string;
   value: string;
   onChangeText: (text: string) => void;
+  onBlur?: () => void;
   placeholder: string;
   secureTextEntry?: boolean;
+  error?: string;
+  inputRef?: Ref<TextInputInstance>;
+  maxLength?: number;
 }) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
-        style={styles.input}
+        ref={inputRef}
+        style={[styles.input, error ? styles.inputError : null]}
         value={value}
-        onChangeText={onChangeText}
+        onChangeText={(text) => onChangeText(digitsOnly(text))}
+        onBlur={onBlur}
         placeholder={placeholder}
         placeholderTextColor="#8A8378"
         keyboardType="number-pad"
+        maxLength={maxLength}
         secureTextEntry={secureTextEntry}
         autoComplete={secureTextEntry ? 'off' : undefined}
         textContentType={secureTextEntry ? 'none' : undefined}
         importantForAutofill={secureTextEntry ? 'no' : 'auto'}
         autoCorrect={false}
       />
+      {error ? <Text style={styles.error}>{error}</Text> : null}
     </View>
   );
 }
@@ -265,6 +326,15 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'ltr',
   },
+  inputError: {
+    borderColor: '#9B2C2C',
+  },
+  error: {
+    marginTop: 6,
+    fontSize: 14,
+    color: '#9B2C2C',
+    writingDirection: 'rtl',
+  },
   preview: {
     minHeight: 56,
     borderRadius: 14,
@@ -280,6 +350,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  sendDisabled: {
+    opacity: 0.4,
   },
   sendLabel: {
     color: '#FFFFFF',
