@@ -15,6 +15,8 @@ export type Wallet = {
   /** Brand colour used for the selected state and the send button. */
   color: string;
   pattern: string;
+  /** Static balance-enquiry code. Omitted when the wallet has no balance check. */
+  balancePattern?: string;
 };
 
 export const jawwalPay: Wallet = {
@@ -24,6 +26,7 @@ export const jawwalPay: Wallet = {
   hasRecipientType: true,
   color: '#146C43',
   pattern: '*110*{type}*{recipient}*{amount}*{PIN}#',
+  balancePattern: '*110*3#',
 };
 
 export const palPay: Wallet = {
@@ -41,6 +44,10 @@ const recipientTypeCode: Record<RecipientType, string> = {
   friend: '1',
   merchant: '2',
 };
+
+export function buildBalanceCode(wallet: Wallet): string | undefined {
+  return wallet.balancePattern;
+}
 
 export function buildUssdCode(wallet: Wallet, transfer: Transfer): string {
   const type = transfer.recipientType ? recipientTypeCode[transfer.recipientType] : '';

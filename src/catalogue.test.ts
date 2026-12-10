@@ -1,6 +1,6 @@
 /// <reference types="jest" />
 
-import { buildUssdCode, jawwalPay, palPay, type RecipientType } from './catalogue';
+import { buildBalanceCode, buildUssdCode, jawwalPay, palPay, type RecipientType } from './catalogue';
 
 const jawwalPayTransfers: readonly (readonly [RecipientType, string])[] = [
   ['friend', '*110*1*0599123456*50*1234#'],
@@ -38,3 +38,11 @@ test.each(palPayTransfers)(
     ).toBe(expected);
   },
 );
+
+test('JawwalPay balance check builds *110*3#', () => {
+  expect(buildBalanceCode(jawwalPay)).toBe('*110*3#');
+});
+
+test('PalPay has no balance check code', () => {
+  expect(buildBalanceCode(palPay)).toBeUndefined();
+});
