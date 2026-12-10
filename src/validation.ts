@@ -20,7 +20,21 @@ const amountInvalid = 'يجب أن يكون المبلغ أكبر من صفر';
 const pinRequired = 'الرقم السري مطلوب';
 
 const recipientPattern = /^05\d{8}$/;
-const amountPattern = /^\d+(\.\d+)?$/;
+const amountPattern = /^\d+$/;
+const arabicIndicZero = 0x0660;
+
+export function digitsOnly(text: string): string {
+  let digits = '';
+  for (const char of text) {
+    const code = char.charCodeAt(0);
+    if (code >= arabicIndicZero && code <= arabicIndicZero + 9) {
+      digits += String(code - arabicIndicZero);
+    } else if (code >= 48 && code <= 57) {
+      digits += char;
+    }
+  }
+  return digits;
+}
 
 function recipientError(recipient: string): string | undefined {
   if (recipient === '') {

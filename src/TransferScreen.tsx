@@ -13,7 +13,7 @@ import * as Linking from 'expo-linking';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { buildUssdCode, wallets, type RecipientType } from './catalogue';
-import { validateTransfer } from './validation';
+import { digitsOnly, validateTransfer } from './validation';
 
 const choices: readonly { type: RecipientType; label: string }[] = [
   { type: 'friend', label: 'صديق' },
@@ -224,7 +224,7 @@ function NumericField({
       <TextInput
         style={[styles.input, error ? styles.inputError : null]}
         value={value}
-        onChangeText={onChangeText}
+        onChangeText={(text) => onChangeText(digitsOnly(text))}
         onBlur={onBlur}
         placeholder={placeholder}
         placeholderTextColor="#8A8378"
