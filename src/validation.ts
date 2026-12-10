@@ -23,14 +23,27 @@ const recipientPattern = /^05\d{8}$/;
 const amountPattern = /^\d+$/;
 const arabicIndicZero = 0x0660;
 
+function westernDigit(char: string): string | undefined {
+  const code = char.charCodeAt(0);
+  if (code >= arabicIndicZero && code <= arabicIndicZero + 9) {
+    return String(code - arabicIndicZero);
+  }
+  if (code >= 48 && code <= 57) {
+    return char;
+  }
+  return undefined;
+}
+
+export function recipientJustCompleted(previous: string, next: string): boolean {
+  return !recipientPattern.test(previous) && recipientPattern.test(next);
+}
+
 export function digitsOnly(text: string): string {
   let digits = '';
   for (const char of text) {
-    const code = char.charCodeAt(0);
-    if (code >= arabicIndicZero && code <= arabicIndicZero + 9) {
-      digits += String(code - arabicIndicZero);
-    } else if (code >= 48 && code <= 57) {
-      digits += char;
+    const digit = westernDigit(char);
+    if (digit !== undefined) {
+      digits += digit;
     }
   }
   return digits;

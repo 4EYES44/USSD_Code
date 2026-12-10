@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type Ref } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -8,12 +8,13 @@ import {
   Text,
   TextInput,
   View,
+  type TextInputInstance,
 } from 'react-native';
 import * as Linking from 'expo-linking';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { buildUssdCode, wallets, type RecipientType } from './catalogue';
-import { digitsOnly, validateTransfer } from './validation';
+import { digitsOnly, recipientJustCompleted, validateTransfer } from './validation';
 
 const choices: readonly { type: RecipientType; label: string }[] = [
   { type: 'friend', label: 'صديق' },
@@ -27,6 +28,7 @@ export default function TransferScreen() {
   const [amount, setAmount] = useState('');
   const [pin, setPin] = useState('');
   const [touched, setTouched] = useState({ recipient: false, amount: false, pin: false });
+  const amountRef = useRef<TextInputInstance>(null);
 
   const wallet = wallets.find((item) => item.id === walletId) ?? wallets[0];
 
@@ -138,9 +140,13 @@ export default function TransferScreen() {
           <NumericField
             label="رقم المستلم"
             value={recipient}
+            maxLength={10}
             onChangeText={(text) => {
               setRecipient(text);
               markTouched('recipient');
+              if (recipientJustCompleted(recipient, text)) {
+                amountRef.current?.focus();
+              }
             }}
             onBlur={() => markTouched('recipient')}
             placeholder="0599123456"
@@ -149,6 +155,7 @@ export default function TransferScreen() {
           <NumericField
             label="المبلغ"
             value={amount}
+            inputRef={amountRef}
             onChangeText={(text) => {
               setAmount(text);
               markTouched('amount');
@@ -209,6 +216,8 @@ function NumericField({
   placeholder,
   secureTextEntry = false,
   error,
+  inputRef,
+  maxLength,
 }: {
   label: string;
   value: string;
@@ -217,11 +226,14 @@ function NumericField({
   placeholder: string;
   secureTextEntry?: boolean;
   error?: string;
+  inputRef?: Ref<TextInputInstance>;
+  maxLength?: number;
 }) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
+        ref={inputRef}
         style={[styles.input, error ? styles.inputError : null]}
         value={value}
         onChangeText={(text) => onChangeText(digitsOnly(text))}
@@ -229,6 +241,7 @@ function NumericField({
         placeholder={placeholder}
         placeholderTextColor="#8A8378"
         keyboardType="number-pad"
+        maxLength={maxLength}
         secureTextEntry={secureTextEntry}
         autoComplete={secureTextEntry ? 'off' : undefined}
         textContentType={secureTextEntry ? 'none' : undefined}

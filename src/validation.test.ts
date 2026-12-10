@@ -1,7 +1,7 @@
 /// <reference types="jest" />
 
 import { jawwalPay, palPay } from './catalogue';
-import { digitsOnly, validateTransfer } from './validation';
+import { digitsOnly, recipientJustCompleted, validateTransfer } from './validation';
 
 const complete = {
   recipient: '0599123456',
@@ -38,12 +38,12 @@ const rejectedAmounts: readonly (readonly [string, string])[] = [
   ['0', 'يجب أن يكون المبلغ أكبر من صفر'],
   ['00', 'يجب أن يكون المبلغ أكبر من صفر'],
   ['0.0', 'يجب أن يكون المبلغ أكبر من صفر'],
-  ['0.5', 'يجب أن يكون المبلغ أكبر من صفر'],
-  ['10.25', 'يجب أن يكون المبلغ أكبر من صفر'],
   ['abc', 'يجب أن يكون المبلغ أكبر من صفر'],
   ['1.2.3', 'يجب أن يكون المبلغ أكبر من صفر'],
   ['.5', 'يجب أن يكون المبلغ أكبر من صفر'],
   ['1.', 'يجب أن يكون المبلغ أكبر من صفر'],
+  ['0.5', 'يجب أن يكون المبلغ أكبر من صفر'],
+  ['10.25', 'يجب أن يكون المبلغ أكبر من صفر'],
 ];
 
 test.each(rejectedAmounts)('amount %j is rejected: %s', (amount, message) => {
@@ -68,6 +68,21 @@ const keptDigits: readonly (readonly [string, string])[] = [
 test.each(keptDigits)('digitsOnly(%j) keeps %j', (raw, expected) => {
   expect(digitsOnly(raw)).toBe(expected);
 });
+
+const recipientAdvance: readonly (readonly [string, string, boolean])[] = [
+  ['059912345', '0599123456', true],
+  ['', '0599123456', true],
+  ['0599123456', '0599123456', false],
+  ['069912345', '0699123456', false],
+  ['0599123456', '059912345', false],
+];
+
+test.each(recipientAdvance)(
+  'recipientJustCompleted(%j, %j) is %s',
+  (previous, next, advances) => {
+    expect(recipientJustCompleted(previous, next)).toBe(advances);
+  },
+);
 
 test('JawwalPay rejects a missing PIN', () => {
   const result = validateTransfer(jawwalPay, { ...complete, pin: '' });
