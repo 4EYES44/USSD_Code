@@ -13,7 +13,8 @@ import {
 import * as Linking from 'expo-linking';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { buildUssdCode, wallets, type RecipientType } from './catalogue';
+import { buildBalanceCode, buildUssdCode, wallets, type RecipientType } from './catalogue';
+import { ussdTelUrl } from './dial';
 import { digitsOnly, recipientJustCompleted, validateTransfer } from './validation';
 
 const choices: readonly { type: RecipientType; label: string }[] = [
@@ -60,25 +61,35 @@ export default function TransferScreen() {
 
   const preview = buildUssdCode(wallet, transferWith(wallet.needsPin ? '****' : undefined));
   const validation = validateTransfer(wallet, { recipient, amount, pin });
+  const balanceCode = buildBalanceCode(wallet);
+
+  async function openDialer(code: string): Promise<boolean> {
+    try {
+      await Linking.openURL(ussdTelUrl(code));
+      return true;
+    } catch {
+      // openURL rejects with an unspecified error, and the message may echo the PIN.
+      Alert.alert('تعذر فتح الاتصال', 'لم نتمكن من فتح لوحة الاتصال. حاول مرة أخرى.');
+      return false;
+    }
+  }
 
   async function sendTransfer(): Promise<void> {
     if (!validation.valid) {
       return;
     }
 
-    const code = buildUssdCode(wallet, transferWith(pin));
-    // Android drops everything after a raw # in a tel: URL.
-    const url = `tel:${code.replaceAll('#', '%23')}`;
+    const opened = await openDialer(buildUssdCode(wallet, transferWith(pin)));
+    if (opened) {
+      clearPin();
+    }
+  }
 
-    try {
-      await Linking.openURL(url);
-    } catch {
-      // openURL rejects with an unspecified error, and the message may echo the PIN.
-      Alert.alert('تعذر فتح الاتصال', 'لم نتمكن من فتح لوحة الاتصال. حاول مرة أخرى.');
+  async function checkBalance(): Promise<void> {
+    if (!balanceCode) {
       return;
     }
-
-    clearPin();
+    await openDialer(balanceCode);
   }
 
   return (
@@ -185,6 +196,15 @@ export default function TransferScreen() {
           <Text selectable accessibilityLabel="الرمز" style={styles.preview}>
             {`\u2066${preview}\u2069`}
           </Text>
+          {balanceCode ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={checkBalance}
+              style={[styles.balance, { borderColor: wallet.color }]}
+            >
+              <Text style={[styles.balanceLabel, { color: wallet.color }]}>الاستعلام عن الرصيد</Text>
+            </Pressable>
+          ) : null}
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ disabled: !validation.valid }}
@@ -344,6 +364,19 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     fontSize: 18,
     textAlign: 'center',
+  },
+  balance: {
+    minHeight: 52,
+    borderRadius: 14,
+    borderWidth: 1,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  balanceLabel: {
+    fontSize: 18,
+    fontWeight: '600',
+    writingDirection: 'rtl',
   },
   send: {
     minHeight: 56,
