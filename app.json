@@ -27,7 +27,8 @@
         {
           "forcesRTL": true
         }
-      ]
+      ],
+      "expo-font"
     ]
   }
 }

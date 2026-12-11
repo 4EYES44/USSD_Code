@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import {
   Alert,
   Keyboard,
@@ -12,6 +19,7 @@ import {
   type ScrollViewInstance,
   type TextInputInstance,
 } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Linking from 'expo-linking';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -29,7 +37,8 @@ const canvas = '#F3F4F6';
 const errorColor = '#9B2C2C';
 const placeholderColor = '#9CA3AF';
 
-const fieldHeight = 40;
+const fieldHeight = 48;
+const iconSize = 20;
 
 const choices: readonly { type: RecipientType; label: string }[] = [
   { type: 'friend', label: 'صديق' },
@@ -175,7 +184,7 @@ export default function TransferScreen() {
           >
             <View style={styles.row}>
               <IconField
-                glyph="phone"
+                icon="call-outline"
                 accessibilityLabel="رقم الجوال"
                 placeholder="رقم الجوال"
                 value={recipient}
@@ -206,7 +215,7 @@ export default function TransferScreen() {
                 accessibilityState={{ disabled: true }}
                 style={styles.contacts}
               >
-                <Glyph name="person" />
+                <Icon name="person-outline" />
               </Pressable>
             </View>
             {recipientError ? <Text style={styles.error}>{recipientError}</Text> : null}
@@ -219,7 +228,7 @@ export default function TransferScreen() {
           >
             <View style={styles.row}>
               <IconField
-                glyph="amount"
+                icon="cash-outline"
                 accessibilityLabel="قيمة الحوالة"
                 placeholder="قيمة الحوالة"
                 value={amount}
@@ -251,6 +260,8 @@ export default function TransferScreen() {
                         accessibilityRole="radio"
                         accessibilityState={{ selected }}
                         onPress={() => setRecipientType(choice.type)}
+                        // Reaches over the toggle's border and padding to a full-height target.
+                        hitSlop={{ top: 3, bottom: 3 }}
                         style={[styles.segment, selected && { backgroundColor: wallet.color }]}
                       >
                         <Text style={[styles.segmentLabel, selected && styles.segmentLabelSelected]}>
@@ -272,7 +283,7 @@ export default function TransferScreen() {
               }}
             >
               <IconField
-                glyph="lock"
+                icon="lock-closed-outline"
                 accessibilityLabel="كلمة السر"
                 placeholder="كلمة السر"
                 value={pin}
@@ -298,11 +309,10 @@ export default function TransferScreen() {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={pinVisible ? 'إخفاء كلمة السر' : 'إظهار كلمة السر'}
-                    hitSlop={8}
                     onPress={() => setPinVisible((current) => !current)}
                     style={styles.eye}
                   >
-                    <Glyph name={pinVisible ? 'eyeOff' : 'eye'} />
+                    <Icon name={pinVisible ? 'eye-off-outline' : 'eye-outline'} />
                   </Pressable>
                 }
               />
@@ -364,7 +374,7 @@ function selectedStyle(color: string) {
 }
 
 function IconField({
-  glyph,
+  icon,
   accessibilityLabel,
   value,
   onChangeText,
@@ -380,7 +390,7 @@ function IconField({
   maxLength,
   trailing,
 }: {
-  glyph: GlyphName;
+  icon: IconName;
   accessibilityLabel: string;
   value: string;
   onChangeText: (text: string) => void;
@@ -400,7 +410,7 @@ function IconField({
 
   return (
     <View style={[styles.field, { borderColor }]}>
-      <Glyph name={glyph} />
+      <Icon name={icon} />
       <TextInput
         ref={inputRef}
         accessibilityLabel={accessibilityLabel}
@@ -426,53 +436,11 @@ function IconField({
   );
 }
 
-type GlyphName = 'phone' | 'amount' | 'lock' | 'person' | 'eye' | 'eyeOff';
+type IconName = ComponentProps<typeof Ionicons>['name'];
 
-function Glyph({ name }: { name: GlyphName }) {
-  if (name === 'phone') {
-    return (
-      <View style={styles.glyph}>
-        <View style={styles.phone}>
-          <View style={styles.phoneEar} />
-        </View>
-      </View>
-    );
-  }
-  if (name === 'amount') {
-    return (
-      <View style={styles.glyph}>
-        <View style={styles.note}>
-          <View style={styles.noteHole} />
-        </View>
-      </View>
-    );
-  }
-  if (name === 'lock') {
-    return (
-      <View style={styles.glyph}>
-        <View style={styles.lock}>
-          <View style={styles.shackle} />
-          <View style={styles.lockBody} />
-        </View>
-      </View>
-    );
-  }
-  if (name === 'person') {
-    return (
-      <View style={styles.glyph}>
-        <View style={styles.head} />
-        <View style={styles.shoulders} />
-      </View>
-    );
-  }
-  return (
-    <View style={styles.glyph}>
-      <View style={styles.eyeShape}>
-        <View style={styles.pupil} />
-      </View>
-      {name === 'eyeOff' ? <View style={styles.eyeSlash} /> : null}
-    </View>
-  );
+// Decorative: the input or button around each icon carries the accessibility label.
+function Icon({ name }: { name: IconName }) {
+  return <Ionicons name={name} size={iconSize} color={muted} />;
 }
 
 const styles = StyleSheet.create({
@@ -486,15 +454,16 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: 12,
-    gap: 6,
+    gap: 10,
   },
   header: {
     height: 44,
+    marginBottom: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerTitle: {
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: '700',
     color: ink,
     writingDirection: 'ltr',
@@ -514,7 +483,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   walletName: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '600',
     color: ink,
     writingDirection: 'rtl',
@@ -533,16 +502,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     borderRadius: 10,
     borderWidth: 1,
     backgroundColor: card,
   },
   input: {
     flex: 1,
-    height: fieldHeight,
+    height: fieldHeight - 2,
     paddingVertical: 0,
-    fontSize: 15,
+    fontSize: 16,
     color: ink,
     textAlign: 'right',
     writingDirection: 'ltr',
@@ -582,7 +551,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   segmentLabel: {
-    fontSize: 13,
+    fontSize: 14,
     color: ink,
     writingDirection: 'rtl',
   },
@@ -591,13 +560,15 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   eye: {
-    width: 28,
-    height: fieldHeight,
+    width: fieldHeight,
+    height: fieldHeight - 2,
+    // The target takes over the field's end padding.
+    marginEnd: -12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   preview: {
-    height: 28,
+    height: 32,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: line,
@@ -605,8 +576,8 @@ const styles = StyleSheet.create({
     color: ink,
     paddingHorizontal: 8,
     paddingVertical: 0,
-    fontSize: 13,
-    lineHeight: 26,
+    fontSize: 14,
+    lineHeight: 30,
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },
@@ -622,7 +593,7 @@ const styles = StyleSheet.create({
   },
   sendLabel: {
     color: card,
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '700',
     writingDirection: 'rtl',
   },
@@ -637,14 +608,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   balanceLabel: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '600',
     color: ink,
     writingDirection: 'rtl',
   },
   listButton: {
     flex: 1,
-    height: 36,
+    height: fieldHeight,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: line,
@@ -653,102 +624,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   listLabel: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
     color: ink,
     writingDirection: 'rtl',
-  },
-  glyph: {
-    width: 18,
-    height: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  phone: {
-    width: 11,
-    height: 16,
-    borderRadius: 2.5,
-    borderWidth: 1.5,
-    borderColor: muted,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    paddingBottom: 1.5,
-  },
-  phoneEar: {
-    width: 4,
-    height: 1.5,
-    borderRadius: 1,
-    backgroundColor: muted,
-  },
-  note: {
-    width: 16,
-    height: 11,
-    borderRadius: 2,
-    borderWidth: 1.5,
-    borderColor: muted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  noteHole: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    borderWidth: 1.5,
-    borderColor: muted,
-  },
-  lock: {
-    alignItems: 'center',
-  },
-  shackle: {
-    width: 8,
-    height: 5,
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 4,
-    borderWidth: 1.5,
-    borderBottomWidth: 0,
-    borderColor: muted,
-  },
-  lockBody: {
-    width: 12,
-    height: 8,
-    borderRadius: 2,
-    backgroundColor: muted,
-    marginTop: -1,
-  },
-  head: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: muted,
-  },
-  shoulders: {
-    width: 12,
-    height: 5,
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 6,
-    backgroundColor: muted,
-    marginTop: 1,
-  },
-  eyeShape: {
-    width: 16,
-    height: 10,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: muted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pupil: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: muted,
-  },
-  eyeSlash: {
-    position: 'absolute',
-    width: 16,
-    height: 1.5,
-    backgroundColor: muted,
-    transform: [{ rotate: '-32deg' }],
   },
 });
