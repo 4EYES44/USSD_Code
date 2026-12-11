@@ -25,6 +25,7 @@ import * as Linking from 'expo-linking';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { buildBalanceCode, buildUssdCode, wallets, type RecipientType } from './catalogue';
+import { pickContactNumber } from './contacts';
 import { ussdTelUrl } from './dial';
 import { digitsOnly, recipientJustCompleted, validateTransfer } from './validation';
 
@@ -130,6 +131,18 @@ export default function TransferScreen() {
     }
   }
 
+  async function pickRecipient(): Promise<void> {
+    const number = await pickContactNumber();
+    if (number === null) {
+      return;
+    }
+    setRecipient(number);
+    markTouched('recipient');
+    if (recipientJustCompleted('', number)) {
+      amountRef.current?.focus();
+    }
+  }
+
   async function checkBalance(): Promise<void> {
     if (!balanceCode) {
       return;
@@ -196,7 +209,9 @@ export default function TransferScreen() {
                 accessibilityLabel="رقم الجوال"
                 placeholder="رقم الجوال"
                 value={recipient}
-                maxLength={10}
+                // A picked contact number may be too long: show all of it, not a cut-off
+                // copy that looks valid.
+                maxLength={Math.max(10, recipient.length)}
                 accent={wallet.color}
                 focused={focused === 'recipient'}
                 invalid={recipientError !== undefined}
@@ -220,7 +235,7 @@ export default function TransferScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="جهات الاتصال"
-                accessibilityState={{ disabled: true }}
+                onPress={pickRecipient}
                 style={styles.contacts}
               >
                 <Icon name="person-outline" />
