@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from 'expo';
 import { presentContactPickerAsync } from 'expo-contacts/legacy';
-import { Alert, Platform } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 
 import { normalisePhone } from './phone';
 
@@ -14,14 +14,34 @@ const phonePicker = requireOptionalNativeModule<{
 export async function pickContactNumber(): Promise<string | null> {
   try {
     if (Platform.OS === 'android') {
-      // This picker lists phone numbers, so the user has already chosen one of several.
-      const number = await phonePicker!.pickPhoneNumber();
-      return number === null ? null : normalisePhone(number);
+      return await pickFromPhoneList();
     }
     return await pickFromContact();
   } catch {
     Alert.alert('تعذر الوصول إلى جهات الاتصال', 'تحقق من إذن جهات الاتصال ثم حاول مرة أخرى.');
     return null;
+  }
+}
+
+// Android's picker lists phone numbers, so the user has already chosen one of several.
+async function pickFromPhoneList(): Promise<string | null> {
+  // The result arrives before the app's window has focus back, and Android opens no
+  // keyboard for a field the caller focuses that early. So listen from before the
+  // picker opens, and wait. The timeout covers a focus event that never comes.
+  let onFocus = () => {};
+  const focused = new Promise<void>((resolve) => {
+    onFocus = resolve;
+  });
+  const subscription = AppState.addEventListener('focus', () => onFocus());
+  try {
+    const number = await phonePicker!.pickPhoneNumber();
+    if (number === null) {
+      return null;
+    }
+    await Promise.race([focused, new Promise((resolve) => setTimeout(resolve, 3000))]);
+    return normalisePhone(number);
+  } finally {
+    subscription.remove();
   }
 }
 
