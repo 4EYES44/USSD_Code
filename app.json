@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "تحويل سريع",
+    "name": "USSD Code",
     "slug": "ussd-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -27,7 +27,8 @@
         {
           "forcesRTL": true
         }
-      ]
+      ],
+      "expo-font"
     ]
   }
 }
