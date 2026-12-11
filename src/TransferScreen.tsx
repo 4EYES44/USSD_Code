@@ -440,7 +440,16 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 
 // Decorative: the input or button around each icon carries the accessibility label.
 function Icon({ name }: { name: IconName }) {
-  return <Ionicons name={name} size={iconSize} color={muted} />;
+  return (
+    <Ionicons
+      name={name}
+      size={iconSize}
+      color={muted}
+      // The glyph is a private-use character, which a screen reader must not read out.
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+    />
+  );
 }
 
 const styles = StyleSheet.create({
