@@ -1,3 +1,5 @@
+import type { ImageSourcePropType } from 'react-native';
+
 export type RecipientType = 'friend' | 'merchant';
 
 export type Transfer = {
@@ -9,7 +11,10 @@ export type Transfer = {
 
 export type Wallet = {
   id: string;
+  /** Accessibility label of the wallet card, which shows only the logo. */
   name: string;
+  /** Shown on the wallet card, so it needs to read on white. */
+  logo: ImageSourcePropType;
   needsPin: boolean;
   hasRecipientType: boolean;
   /** Brand colour used for the selected state and the send button. */
@@ -22,6 +27,7 @@ export type Wallet = {
 export const jawwalPay: Wallet = {
   id: 'jawwalpay',
   name: 'جوال باي',
+  logo: require('../assets/wallets/jawwalpay.png'),
   needsPin: true,
   hasRecipientType: true,
   color: '#146C43',
@@ -32,6 +38,7 @@ export const jawwalPay: Wallet = {
 export const palPay: Wallet = {
   id: 'palpay',
   name: 'بال باي',
+  logo: require('../assets/wallets/palpay.png'),
   needsPin: false,
   hasRecipientType: true,
   color: '#6A2C91',
