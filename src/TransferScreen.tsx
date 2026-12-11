@@ -139,7 +139,9 @@ export default function TransferScreen() {
     setRecipient(number);
     markTouched('recipient');
     if (recipientJustCompleted('', number)) {
-      amountRef.current?.focus();
+      // The picker's result arrives before this window has focus back, and Android
+      // opens no keyboard for a field focused that early.
+      setTimeout(() => amountRef.current?.focus(), 100);
     }
   }
 
