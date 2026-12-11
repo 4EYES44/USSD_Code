@@ -8,6 +8,7 @@ import {
 } from 'react';
 import {
   Alert,
+  Image,
   Keyboard,
   KeyboardAvoidingView,
   Pressable,
@@ -166,12 +167,19 @@ export default function TransferScreen() {
                   key={item.id}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
+                  accessibilityLabel={item.name}
                   onPress={() => selectWallet(item.id)}
-                  style={[styles.walletCard, selected && selectedStyle(item.color)]}
+                  style={[
+                    styles.walletCard,
+                    selected && [styles.walletCardSelected, { borderColor: item.color }],
+                  ]}
                 >
-                  <Text style={[styles.walletName, selected && styles.walletNameSelected]}>
-                    {item.name}
-                  </Text>
+                  <Image source={item.logo} resizeMode="contain" style={styles.walletLogo} />
+                  {selected ? (
+                    <View style={[styles.walletBadge, { backgroundColor: item.color }]}>
+                      <Icon name="checkmark" size={12} color={card} />
+                    </View>
+                  ) : null}
                 </Pressable>
               );
             })}
@@ -340,7 +348,7 @@ export default function TransferScreen() {
             </Pressable>
             {balanceCode ? (
               <Pressable accessibilityRole="button" onPress={checkBalance} style={styles.balance}>
-                <Text style={styles.balanceLabel}>الرصيد</Text>
+                <Text style={styles.balanceLabel}>فحص الرصيد</Text>
               </Pressable>
             ) : null}
           </View>
@@ -367,10 +375,6 @@ export default function TransferScreen() {
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
-}
-
-function selectedStyle(color: string) {
-  return { backgroundColor: color, borderColor: color };
 }
 
 function IconField({
@@ -439,12 +443,20 @@ function IconField({
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 // Decorative: the input or button around each icon carries the accessibility label.
-function Icon({ name }: { name: IconName }) {
+function Icon({
+  name,
+  size = iconSize,
+  color = muted,
+}: {
+  name: IconName;
+  size?: number;
+  color?: string;
+}) {
   return (
     <Ionicons
       name={name}
-      size={iconSize}
-      color={muted}
+      size={size}
+      color={color}
       // The glyph is a private-use character, which a screen reader must not read out.
       accessibilityElementsHidden
       importantForAccessibility="no"
@@ -488,17 +500,31 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: line,
     backgroundColor: card,
+    paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  walletName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: ink,
-    writingDirection: 'rtl',
+  // One less padding makes up for the wider border, so the logo keeps its size.
+  walletCardSelected: {
+    borderWidth: 2,
+    paddingHorizontal: 15,
   },
-  walletNameSelected: {
-    color: card,
+  // 'contain' keeps the aspect ratio: a squarer logo fills the height, a wide one
+  // fills the width and ends up shorter, which keeps the two looking balanced.
+  walletLogo: {
+    width: '100%',
+    height: 36,
+  },
+  // Sits over the corner so it never covers a wide logo.
+  walletBadge: {
+    position: 'absolute',
+    top: -7,
+    end: -5,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   row: {
     flexDirection: 'row',

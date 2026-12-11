@@ -2,9 +2,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "module": "commonjs",
-    "moduleResolution": "node10",
-    "types": ["jest"],
-    "customConditions": []
+    "moduleResolution": "bundler",
+    "types": ["jest"]
   },
   "include": ["src/**/*.ts"]
 }
