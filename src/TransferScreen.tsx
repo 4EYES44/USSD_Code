@@ -26,6 +26,9 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { buildBalanceCode, buildUssdCode, wallets, type RecipientType } from './catalogue';
 import { ussdTelUrl } from './dial';
+import { type RecentTransfer } from './recent';
+import RecentSheet from './RecentSheet';
+import { useRecentTransfers } from './recentStore';
 import { digitsOnly, recipientJustCompleted, validateTransfer } from './validation';
 
 const appName = 'USSD Code';
@@ -59,7 +62,11 @@ export default function TransferScreen() {
   const [pinVisible, setPinVisible] = useState(false);
   const [touched, setTouched] = useState({ recipient: false, amount: false, pin: false });
   const [focused, setFocused] = useState<FieldName | null>(null);
+  const [recentOpen, setRecentOpen] = useState(false);
+  const recentTransfers = useRecentTransfers();
   const amountRef = useRef<TextInputInstance>(null);
+  // Set while the recent sheet opens, so the blur it causes doesn't flag an empty field.
+  const sheetOpening = useRef(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const fieldOffset = useRef<Partial<Record<FieldName, number>>>({});
 
@@ -76,6 +83,12 @@ export default function TransferScreen() {
 
   function markTouched(field: keyof typeof touched): void {
     setTouched((current) => (current[field] ? current : { ...current, [field]: true }));
+  }
+
+  function blurTouched(field: keyof typeof touched): void {
+    if (!sheetOpening.current) {
+      markTouched(field);
+    }
   }
 
   function clearPin(): void {
@@ -126,8 +139,38 @@ export default function TransferScreen() {
 
     const opened = await openDialer(buildUssdCode(wallet, transferWith(pin)));
     if (opened) {
+      recentTransfers.record({
+        walletId: wallet.id,
+        recipient,
+        amount,
+        recipientType: wallet.hasRecipientType ? recipientType : undefined,
+      });
       clearPin();
     }
+  }
+
+  function openRecent(): void {
+    sheetOpening.current = true;
+    Keyboard.dismiss();
+    setRecentOpen(true);
+  }
+
+  function closeRecent(): void {
+    sheetOpening.current = false;
+    setRecentOpen(false);
+  }
+
+  // The PIN is never saved, so a refill always leaves it empty, even on the same wallet.
+  function refill(entry: RecentTransfer): void {
+    setWalletId(entry.walletId);
+    if (entry.recipientType) {
+      setRecipientType(entry.recipientType);
+    }
+    setRecipient(entry.recipient);
+    setAmount(entry.amount);
+    clearPin();
+    setTouched({ recipient: false, amount: false, pin: false });
+    closeRecent();
   }
 
   async function checkBalance(): Promise<void> {
@@ -207,7 +250,7 @@ export default function TransferScreen() {
                 }}
                 onBlur={() => {
                   setFocused((current) => (current === 'recipient' ? null : current));
-                  markTouched('recipient');
+                  blurTouched('recipient');
                 }}
                 onChangeText={(text) => {
                   setRecipient(text);
@@ -251,7 +294,7 @@ export default function TransferScreen() {
                 }}
                 onBlur={() => {
                   setFocused((current) => (current === 'amount' ? null : current));
-                  markTouched('amount');
+                  blurTouched('amount');
                 }}
                 onChangeText={(text) => {
                   setAmount(text);
@@ -307,7 +350,7 @@ export default function TransferScreen() {
                 }}
                 onBlur={() => {
                   setFocused((current) => (current === 'pin' ? null : current));
-                  markTouched('pin');
+                  blurTouched('pin');
                 }}
                 onChangeText={(text) => {
                   setPin(text);
@@ -365,7 +408,7 @@ export default function TransferScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="الأخيرة"
-              accessibilityState={{ disabled: true }}
+              onPress={openRecent}
               style={styles.listButton}
             >
               <Text style={styles.listLabel}>الأخيرة</Text>
@@ -373,6 +416,14 @@ export default function TransferScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <RecentSheet
+        visible={recentOpen}
+        recent={recentTransfers.recent}
+        onSelect={refill}
+        onRemove={recentTransfers.remove}
+        onClear={recentTransfers.clear}
+        onClose={closeRecent}
+      />
     </SafeAreaView>
   );
 }
