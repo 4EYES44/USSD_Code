@@ -26,6 +26,9 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { buildBalanceCode, buildUssdCode, wallets, type RecipientType } from './catalogue';
 import { ussdTelUrl } from './dial';
+import { type RecentTransfer } from './recent';
+import RecentSheet from './RecentSheet';
+import { useRecentTransfers } from './recentStore';
 import { digitsOnly, recipientJustCompleted, validateTransfer } from './validation';
 
 const appName = 'USSD Code';
@@ -59,6 +62,8 @@ export default function TransferScreen() {
   const [pinVisible, setPinVisible] = useState(false);
   const [touched, setTouched] = useState({ recipient: false, amount: false, pin: false });
   const [focused, setFocused] = useState<FieldName | null>(null);
+  const [recentOpen, setRecentOpen] = useState(false);
+  const recentTransfers = useRecentTransfers();
   const amountRef = useRef<TextInputInstance>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const fieldOffset = useRef<Partial<Record<FieldName, number>>>({});
@@ -126,8 +131,32 @@ export default function TransferScreen() {
 
     const opened = await openDialer(buildUssdCode(wallet, transferWith(pin)));
     if (opened) {
+      recentTransfers.record({
+        walletId: wallet.id,
+        recipient,
+        amount,
+        recipientType: wallet.hasRecipientType ? recipientType : undefined,
+      });
       clearPin();
     }
+  }
+
+  function openRecent(): void {
+    Keyboard.dismiss();
+    setRecentOpen(true);
+  }
+
+  // The PIN is never saved, so a refill always leaves it empty, even on the same wallet.
+  function refill(entry: RecentTransfer): void {
+    setWalletId(entry.walletId);
+    if (entry.recipientType) {
+      setRecipientType(entry.recipientType);
+    }
+    setRecipient(entry.recipient);
+    setAmount(entry.amount);
+    clearPin();
+    setTouched({ recipient: false, amount: false, pin: false });
+    setRecentOpen(false);
   }
 
   async function checkBalance(): Promise<void> {
@@ -365,7 +394,7 @@ export default function TransferScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="الأخيرة"
-              accessibilityState={{ disabled: true }}
+              onPress={openRecent}
               style={styles.listButton}
             >
               <Text style={styles.listLabel}>الأخيرة</Text>
@@ -373,6 +402,14 @@ export default function TransferScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <RecentSheet
+        visible={recentOpen}
+        recent={recentTransfers.recent}
+        onSelect={refill}
+        onRemove={recentTransfers.remove}
+        onClear={recentTransfers.clear}
+        onClose={() => setRecentOpen(false)}
+      />
     </SafeAreaView>
   );
 }
