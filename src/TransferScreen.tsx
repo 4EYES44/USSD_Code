@@ -500,20 +500,20 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: line,
     backgroundColor: card,
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
   // One less padding makes up for the wider border, so the logo keeps its size.
   walletCardSelected: {
     borderWidth: 2,
-    paddingHorizontal: 11,
+    paddingHorizontal: 15,
   },
   // 'contain' keeps the aspect ratio: a squarer logo fills the height, a wide one
   // fills the width and ends up shorter, which keeps the two looking balanced.
   walletLogo: {
     width: '100%',
-    height: 32,
+    height: 36,
   },
   // Sits over the corner so it never covers a wide logo.
   walletBadge: {
