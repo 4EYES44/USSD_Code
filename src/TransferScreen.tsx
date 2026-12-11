@@ -65,6 +65,8 @@ export default function TransferScreen() {
   const [recentOpen, setRecentOpen] = useState(false);
   const recentTransfers = useRecentTransfers();
   const amountRef = useRef<TextInputInstance>(null);
+  // Set while the recent sheet opens, so the blur it causes doesn't flag an empty field.
+  const sheetOpening = useRef(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const fieldOffset = useRef<Partial<Record<FieldName, number>>>({});
 
@@ -81,6 +83,12 @@ export default function TransferScreen() {
 
   function markTouched(field: keyof typeof touched): void {
     setTouched((current) => (current[field] ? current : { ...current, [field]: true }));
+  }
+
+  function blurTouched(field: keyof typeof touched): void {
+    if (!sheetOpening.current) {
+      markTouched(field);
+    }
   }
 
   function clearPin(): void {
@@ -142,8 +150,14 @@ export default function TransferScreen() {
   }
 
   function openRecent(): void {
+    sheetOpening.current = true;
     Keyboard.dismiss();
     setRecentOpen(true);
+  }
+
+  function closeRecent(): void {
+    sheetOpening.current = false;
+    setRecentOpen(false);
   }
 
   // The PIN is never saved, so a refill always leaves it empty, even on the same wallet.
@@ -156,7 +170,7 @@ export default function TransferScreen() {
     setAmount(entry.amount);
     clearPin();
     setTouched({ recipient: false, amount: false, pin: false });
-    setRecentOpen(false);
+    closeRecent();
   }
 
   async function checkBalance(): Promise<void> {
@@ -236,7 +250,7 @@ export default function TransferScreen() {
                 }}
                 onBlur={() => {
                   setFocused((current) => (current === 'recipient' ? null : current));
-                  markTouched('recipient');
+                  blurTouched('recipient');
                 }}
                 onChangeText={(text) => {
                   setRecipient(text);
@@ -280,7 +294,7 @@ export default function TransferScreen() {
                 }}
                 onBlur={() => {
                   setFocused((current) => (current === 'amount' ? null : current));
-                  markTouched('amount');
+                  blurTouched('amount');
                 }}
                 onChangeText={(text) => {
                   setAmount(text);
@@ -336,7 +350,7 @@ export default function TransferScreen() {
                 }}
                 onBlur={() => {
                   setFocused((current) => (current === 'pin' ? null : current));
-                  markTouched('pin');
+                  blurTouched('pin');
                 }}
                 onChangeText={(text) => {
                   setPin(text);
@@ -408,7 +422,7 @@ export default function TransferScreen() {
         onSelect={refill}
         onRemove={recentTransfers.remove}
         onClear={recentTransfers.clear}
-        onClose={() => setRecentOpen(false)}
+        onClose={closeRecent}
       />
     </SafeAreaView>
   );
