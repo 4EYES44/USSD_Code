@@ -65,12 +65,14 @@ export default function FavouriteForm({
   }
 
   async function pickNumber(): Promise<void> {
-    const number = await pickContactNumber();
+    const number = await pickContactNumber(500);
     if (number === null) {
       return;
     }
     setRecipient(number);
     if (name.trim() === '') {
+      // It may still count as focused, with no keyboard: focus it afresh.
+      nameRef.current?.blur();
       nameRef.current?.focus();
     }
   }
