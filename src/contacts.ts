@@ -11,10 +11,12 @@ const phonePicker = requireOptionalNativeModule<{
 
 // Opens the phone's own contact picker and resolves to the picked number, normalised.
 // Resolves to null, leaving the caller's field alone, when nothing was picked.
-export async function pickContactNumber(): Promise<string | null> {
+// `focusTimeout` is how long Android waits for the window focus. With a Modal open the
+// focus returns to the modal's window and no event comes, so such callers pass less.
+export async function pickContactNumber(focusTimeout = 3000): Promise<string | null> {
   try {
     if (Platform.OS === 'android') {
-      return await pickFromPhoneList();
+      return await pickFromPhoneList(focusTimeout);
     }
     return await pickFromContact();
   } catch {
@@ -25,7 +27,7 @@ export async function pickContactNumber(): Promise<string | null> {
 }
 
 // Android's picker lists phone numbers, so the user has already chosen one of several.
-async function pickFromPhoneList(): Promise<string | null> {
+async function pickFromPhoneList(focusTimeout: number): Promise<string | null> {
   // The result arrives before the app's window has focus back, and Android opens no
   // keyboard for a field the caller focuses that early. So listen from before the
   // picker opens, and wait. The timeout covers a focus event that never comes.
@@ -39,7 +41,7 @@ async function pickFromPhoneList(): Promise<string | null> {
     if (number === null) {
       return null;
     }
-    await Promise.race([focused, new Promise((resolve) => setTimeout(resolve, 3000))]);
+    await Promise.race([focused, new Promise((resolve) => setTimeout(resolve, focusTimeout))]);
     return normalisePhone(number);
   } finally {
     subscription.remove();

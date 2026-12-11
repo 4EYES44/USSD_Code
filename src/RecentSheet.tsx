@@ -1,15 +1,14 @@
-import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import BottomSheet, { SheetHeader, sheetStyles } from './BottomSheet';
 import { wallets, type RecipientType } from './catalogue';
+import FavouriteForm, { editDraft, offerEdit, type FavouriteDraft } from './FavouriteForm';
+import { findFavourite } from './favourites';
+import { type Favourites } from './favouriteStore';
 import { type RecentTransfer } from './recent';
-
-const ink = '#1C1917';
-const muted = '#6B7280';
-const line = '#E6E8EC';
-const card = '#FFFFFF';
-const errorColor = '#9B2C2C';
+import { errorColor, ink, line, muted } from './theme';
 
 const typeLabels: Record<RecipientType, string> = {
   friend: 'صديق',
@@ -23,7 +22,7 @@ export default function RecentSheet({
   onRemove,
   onClear,
   onClose,
-  onFavourite,
+  favourites,
 }: {
   visible: boolean;
   recent: readonly RecentTransfer[];
@@ -31,10 +30,26 @@ export default function RecentSheet({
   onRemove: (entry: RecentTransfer) => void;
   onClear: () => void;
   onClose: () => void;
-  /** Hook for favourites (#16). The ☆ stays hidden until this is passed. */
-  onFavourite?: (entry: RecentTransfer) => void;
+  /** Where ☆ saves a recipient. */
+  favourites: Favourites;
 }) {
-  const insets = useSafeAreaInsets();
+  // Set while ☆ is asking for a name, in place of the list.
+  const [draft, setDraft] = useState<FavouriteDraft | null>(null);
+  const showList = () => setDraft(null);
+
+  function close(): void {
+    showList();
+    onClose();
+  }
+
+  function favourite({ recipient }: RecentTransfer): void {
+    const existing = findFavourite(favourites.list, recipient);
+    if (existing) {
+      offerEdit(existing, () => setDraft(editDraft(existing)));
+    } else {
+      setDraft({ name: '', recipient });
+    }
+  }
 
   function confirmClear(): void {
     Alert.alert('مسح الكل', 'هل تريد مسح كل الحوالات الأخيرة؟', [
@@ -44,65 +59,60 @@ export default function RecentSheet({
   }
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-      statusBarTranslucent
-      navigationBarTranslucent
-    >
-      {/* A modal is its own window, so it sets the direction again. */}
-      <View style={styles.root}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="إغلاق"
-          onPress={onClose}
-          style={styles.backdrop}
+    <BottomSheet visible={visible} onClose={close} onBack={draft ? showList : close}>
+      {draft ? (
+        <FavouriteForm
+          key={draft.editing ?? ''}
+          draft={draft}
+          favourites={favourites}
+          onEditExisting={(existing) => setDraft(editDraft(existing))}
+          onDone={showList}
         />
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-          <View style={styles.header}>
-            <Text accessibilityRole="header" style={styles.title}>
-              الأخيرة
-            </Text>
+      ) : (
+        <>
+          <SheetHeader title="الأخيرة">
             {recent.length > 0 ? (
               <Pressable accessibilityRole="button" onPress={confirmClear} style={styles.clear}>
                 <Text style={styles.clearLabel}>مسح الكل</Text>
               </Pressable>
             ) : null}
-          </View>
+          </SheetHeader>
 
           {recent.length === 0 ? (
-            <Text style={styles.empty}>لا توجد حوالات أخيرة بعد</Text>
+            <Text style={sheetStyles.empty}>لا توجد حوالات أخيرة بعد</Text>
           ) : (
-            <ScrollView style={styles.list}>
+            <ScrollView style={sheetStyles.list}>
               {recent.map((entry) => (
                 <Entry
                   key={JSON.stringify(entry)}
                   entry={entry}
+                  saved={findFavourite(favourites.list, entry.recipient) !== undefined}
                   onSelect={onSelect}
                   onRemove={onRemove}
-                  onFavourite={onFavourite}
+                  onFavourite={favourite}
                 />
               ))}
             </ScrollView>
           )}
-        </View>
-      </View>
-    </Modal>
+        </>
+      )}
+    </BottomSheet>
   );
 }
 
 function Entry({
   entry,
+  saved,
   onSelect,
   onRemove,
   onFavourite,
 }: {
   entry: RecentTransfer;
+  /** The recipient is already a favourite. */
+  saved: boolean;
   onSelect: (entry: RecentTransfer) => void;
   onRemove: (entry: RecentTransfer) => void;
-  onFavourite?: (entry: RecentTransfer) => void;
+  onFavourite: (entry: RecentTransfer) => void;
 }) {
   const wallet = wallets.find((item) => item.id === entry.walletId);
   const type = entry.recipientType ? typeLabels[entry.recipientType] : undefined;
@@ -127,16 +137,14 @@ function Entry({
           </Text>
         </View>
       </Pressable>
-      {onFavourite ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="إضافة إلى المفضلة"
-          onPress={() => onFavourite(entry)}
-          style={styles.action}
-        >
-          <Ionicons name="star-outline" size={20} color={muted} />
-        </Pressable>
-      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={saved ? 'محفوظ في المفضلة' : 'إضافة إلى المفضلة'}
+        onPress={() => onFavourite(entry)}
+        style={styles.action}
+      >
+        <Ionicons name={saved ? 'star' : 'star-outline'} size={20} color={muted} />
+      </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`حذف ${entry.recipient}`}
@@ -150,35 +158,6 @@ function Entry({
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    direction: 'rtl',
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-  },
-  sheet: {
-    maxHeight: '75%',
-    backgroundColor: card,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    paddingHorizontal: 12,
-    paddingTop: 8,
-  },
-  header: {
-    height: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  title: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: ink,
-    writingDirection: 'rtl',
-  },
   clear: {
     height: 48,
     paddingHorizontal: 8,
@@ -189,17 +168,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: errorColor,
     writingDirection: 'rtl',
-  },
-  empty: {
-    paddingVertical: 32,
-    textAlign: 'center',
-    fontSize: 15,
-    color: muted,
-    writingDirection: 'rtl',
-  },
-  list: {
-    flexGrow: 0,
-    flexShrink: 1,
   },
   entry: {
     flexDirection: 'row',

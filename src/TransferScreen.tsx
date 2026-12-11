@@ -27,20 +27,18 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { buildBalanceCode, buildUssdCode, wallets, type RecipientType } from './catalogue';
 import { pickContactNumber } from './contacts';
 import { ussdTelUrl } from './dial';
+import { type Favourite } from './favourites';
+import FavouritesSheet from './FavouritesSheet';
+import { useFavourites } from './favouriteStore';
 import { type RecentTransfer } from './recent';
 import RecentSheet from './RecentSheet';
 import { useRecentTransfers } from './recentStore';
+import { card, errorColor, ink, line, muted, placeholderColor } from './theme';
 import { digitsOnly, recipientJustCompleted, validateTransfer } from './validation';
 
 const appName = 'USSD Code';
 
-const ink = '#1C1917';
-const muted = '#6B7280';
-const line = '#E6E8EC';
-const card = '#FFFFFF';
 const canvas = '#F3F4F6';
-const errorColor = '#9B2C2C';
-const placeholderColor = '#9CA3AF';
 
 const fieldHeight = 48;
 const iconSize = 20;
@@ -63,10 +61,11 @@ export default function TransferScreen() {
   const [pinVisible, setPinVisible] = useState(false);
   const [touched, setTouched] = useState({ recipient: false, amount: false, pin: false });
   const [focused, setFocused] = useState<FieldName | null>(null);
-  const [recentOpen, setRecentOpen] = useState(false);
+  const [openSheet, setOpenSheet] = useState<'recent' | 'favourites' | null>(null);
   const recentTransfers = useRecentTransfers();
+  const favourites = useFavourites();
   const amountRef = useRef<TextInputInstance>(null);
-  // Set while the recent sheet opens, so the blur it causes doesn't flag an empty field.
+  // Set while a sheet opens, so the blur it causes doesn't flag an empty field.
   const sheetOpening = useRef(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const fieldOffset = useRef<Partial<Record<FieldName, number>>>({});
@@ -150,15 +149,15 @@ export default function TransferScreen() {
     }
   }
 
-  function openRecent(): void {
+  function showSheet(sheet: 'recent' | 'favourites'): void {
     sheetOpening.current = true;
     Keyboard.dismiss();
-    setRecentOpen(true);
+    setOpenSheet(sheet);
   }
 
-  function closeRecent(): void {
+  function closeSheet(): void {
     sheetOpening.current = false;
-    setRecentOpen(false);
+    setOpenSheet(null);
   }
 
   // The PIN is never saved, so a refill always leaves it empty, even on the same wallet.
@@ -171,7 +170,14 @@ export default function TransferScreen() {
     setAmount(entry.amount);
     clearPin();
     setTouched({ recipient: false, amount: false, pin: false });
-    closeRecent();
+    closeSheet();
+  }
+
+  // A favourite is only a recipient: wallet, amount and type stay as they are.
+  function fillRecipient(favourite: Favourite): void {
+    setRecipient(favourite.recipient);
+    setTouched((current) => ({ ...current, recipient: false }));
+    closeSheet();
   }
 
   async function pickRecipient(): Promise<void> {
@@ -415,7 +421,7 @@ export default function TransferScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="المفضلة"
-              accessibilityState={{ disabled: true }}
+              onPress={() => showSheet('favourites')}
               style={styles.listButton}
             >
               <Text style={styles.listLabel}>المفضلة</Text>
@@ -423,7 +429,7 @@ export default function TransferScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="الأخيرة"
-              onPress={openRecent}
+              onPress={() => showSheet('recent')}
               style={styles.listButton}
             >
               <Text style={styles.listLabel}>الأخيرة</Text>
@@ -432,12 +438,19 @@ export default function TransferScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
       <RecentSheet
-        visible={recentOpen}
+        visible={openSheet === 'recent'}
         recent={recentTransfers.recent}
         onSelect={refill}
         onRemove={recentTransfers.remove}
         onClear={recentTransfers.clear}
-        onClose={closeRecent}
+        onClose={closeSheet}
+        favourites={favourites}
+      />
+      <FavouritesSheet
+        visible={openSheet === 'favourites'}
+        favourites={favourites}
+        onSelect={fillRecipient}
+        onClose={closeSheet}
       />
     </SafeAreaView>
   );
