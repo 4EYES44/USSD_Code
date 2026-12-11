@@ -18,7 +18,8 @@ export async function pickContactNumber(): Promise<string | null> {
     }
     return await pickFromContact();
   } catch {
-    Alert.alert('تعذر الوصول إلى جهات الاتصال', 'تحقق من إذن جهات الاتصال ثم حاول مرة أخرى.');
+    // Neither picker needs a permission; this covers a refused read or no contacts app.
+    Alert.alert('تعذر فتح جهات الاتصال', 'لم نتمكن من الوصول إلى جهات الاتصال. حاول مرة أخرى.');
     return null;
   }
 }
