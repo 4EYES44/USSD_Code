@@ -463,7 +463,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: 12,
-    gap: 10,
+    gap: 9,
   },
   header: {
     height: 44,
