@@ -49,7 +49,7 @@ export function digitsOnly(text: string): string {
   return digits;
 }
 
-function recipientError(recipient: string): string | undefined {
+export function recipientError(recipient: string): string | undefined {
   if (recipient === '') {
     return recipientRequired;
   }

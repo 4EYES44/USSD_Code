@@ -1,34 +1,9 @@
-import { useEffect, useState } from 'react';
-import Storage from 'expo-sqlite/kv-store';
-
 import { addRecent, clearRecent, parseRecent, removeRecent, type RecentTransfer } from './recent';
+import { useStoredList } from './storedList';
 
-const key = 'recent-transfers';
-
-// Reading and writing never throw: losing the history must not get in the way of a transfer.
-function load(): RecentTransfer[] {
-  try {
-    return parseRecent(Storage.getItemSync(key));
-  } catch {
-    return [];
-  }
-}
-
-function save(list: readonly RecentTransfer[]): void {
-  try {
-    Storage.setItemSync(key, JSON.stringify(list));
-  } catch {
-    // The list stays usable until the app closes.
-  }
-}
-
-/** The recent transfers, kept in an on-device database across app restarts. */
+/** The recent transfers, kept on the device. */
 export function useRecentTransfers() {
-  const [recent, setRecent] = useState(load);
-
-  useEffect(() => {
-    save(recent);
-  }, [recent]);
+  const [recent, setRecent] = useStoredList('recent-transfers', parseRecent);
 
   return {
     recent,
