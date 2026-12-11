@@ -348,7 +348,7 @@ export default function TransferScreen() {
             </Pressable>
             {balanceCode ? (
               <Pressable accessibilityRole="button" onPress={checkBalance} style={styles.balance}>
-                <Text style={styles.balanceLabel}>الرصيد</Text>
+                <Text style={styles.balanceLabel}>فحص الرصيد</Text>
               </Pressable>
             ) : null}
           </View>
