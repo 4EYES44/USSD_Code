@@ -1,9 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "module": "commonjs",
-    "moduleResolution": "bundler",
-    "types": ["jest"]
-  },
-  "include": ["src/**/*.ts"]
-}
